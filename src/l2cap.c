@@ -4605,8 +4605,17 @@ static int l2cap_le_signaling_handler_dispatch(hci_con_handle_t handle, uint8_t 
 #ifdef ENABLE_CLASSIC
 static void l2cap_acl_classic_handler_for_channel(l2cap_channel_t * l2cap_channel, uint8_t * packet, uint16_t size){
 
-    // forward data only in OPEN state
-    if (l2cap_channel->state != L2CAP_STATE_OPEN) return;
+    // forward data in OPEN state, or in CONFIG state once incoming direction is configured
+    if (l2cap_channel->state != L2CAP_STATE_OPEN) {
+        bool rx_configured = (l2cap_channel->state == L2CAP_STATE_CONFIG)
+                && ((l2cap_channel->state_var & L2CAP_CHANNEL_STATE_VAR_SENT_CONF_RSP) != 0);
+        if (!rx_configured) {
+            log_error("l2cap: drop %u bytes on cid 0x%02x, state %u state_var 0x%04x",
+                      size, l2cap_channel->local_cid, (unsigned) l2cap_channel->state,
+                      (unsigned) l2cap_channel->state_var);
+            return;
+        }
+    }
 
 #ifdef L2CAP_USES_CREDIT_BASED_CHANNELS
     if (l2cap_channel->channel_type == L2CAP_CHANNEL_TYPE_CHANNEL_ECBM){
