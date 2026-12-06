@@ -3471,6 +3471,18 @@ static void l2cap_signaling_handler_channel(l2cap_channel_t *channel, uint8_t *c
                     }
                     break;
                     
+                case CONFIGURE_REQUEST:
+                    if (cmd_len < 4){
+                        l2cap_register_signaling_response(channel->con_handle, COMMAND_REJECT, identifier, 0, L2CAP_REJ_CMD_UNKNOWN);
+                        break;
+                    }
+                    channelStateVarSetFlag(channel, L2CAP_CHANNEL_STATE_VAR_SEND_CONF_RSP);
+                    l2cap_signaling_handle_configure_request(channel, command);
+                    if (!(channel->state_var & L2CAP_CHANNEL_STATE_VAR_SEND_CONF_RSP_CONT)){
+                        channelStateVarSetFlag(channel, L2CAP_CHANNEL_STATE_VAR_RCVD_CONF_REQ);
+                    }
+                    break;
+
                 default:
                     //@TODO: implement other signaling packets
                     break;
